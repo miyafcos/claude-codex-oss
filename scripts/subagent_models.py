@@ -9,7 +9,9 @@ import re
 from typing import Any
 import uuid
 
-EFFORTS = ("low", "medium", "high", "xhigh", "max")
+STANDARD_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+EFFORTS = (*STANDARD_EFFORTS, "ultra")
+CHILD_BACKENDS = ("gpt", "claude", "opencodego")
 NAME = re.compile(r"[a-z][a-z0-9-]*\Z")
 AGENT_NAME = re.compile(r"[A-Za-z0-9_-]+\Z")
 
@@ -58,7 +60,7 @@ def build_registry(models: dict) -> dict:
     if not isinstance(backends, dict):
         raise ValueError("Model backends must be an object")
     registered = {}
-    for backend in ("gpt", "claude", "nanogpt"):
+    for backend in CHILD_BACKENDS:
         profile = backends.get(backend, {})
         if not isinstance(profile, dict) or not isinstance(profile.get("availableModels", []), list):
             raise ValueError("Invalid model backend profile")
@@ -74,7 +76,7 @@ def build_registry(models: dict) -> dict:
         if not isinstance(name, str) or not NAME.fullmatch(name) or name in names:
             raise ValueError("Invalid/duplicate child short name")
         if not isinstance(model, str) or model not in registered or model in ids:
-            raise ValueError("Child model must be uniquely registered in GPT/Claude/NanoGPT")
+            raise ValueError("Child model must be uniquely registered in GPT/Claude/OpenCode Go")
         if (not isinstance(efforts, list) or not efforts or any(not isinstance(e, str) or e not in EFFORTS for e in efforts)
                 or len(set(efforts)) != len(efforts) or item.get("defaultEffort") not in efforts):
             raise ValueError("Invalid supported/default child effort")
@@ -100,8 +102,6 @@ def load_registry(models_path: Path, registry_path: Path) -> dict:
 def select(registry: dict, value: str, env=None) -> dict:
     env = os.environ if env is None else env
     name, separator, effort = value.partition("=")
-    if name == "glm":
-        raise ValueError("GLM is ambiguous; ask once: glm-flash, glm-thinking, glm-uncensored, or glm-apex?")
     entry = next((e for e in registry["models"] if name in (e["name"], e["model"], e["agentType"])), None)
     if entry is None:
         raise ValueError("Unknown child model; use --list-subagent-models")
@@ -140,8 +140,9 @@ def _manual_agents(raw: str, registry: dict) -> dict:
         if "effort" in item and item["effort"] not in EFFORTS:
             raise ValueError("Invalid manual agent effort")
         entry = next((e for e in registry["models"] if item.get("model") == e["model"]), None)
-        if entry and "effort" in item and item["effort"] not in entry["efforts"]:
-            raise ValueError("Unsupported manual agent effort for registered model")
+        supported_efforts = entry["efforts"] if entry else STANDARD_EFFORTS
+        if "effort" in item and item["effort"] not in supported_efforts:
+            raise ValueError("Unsupported manual agent effort for model")
         for key in ("tools", "disallowedTools", "skills"):
             if key in item and (not isinstance(item[key], list) or any(not isinstance(v, str) for v in item[key])):
                 raise ValueError("Invalid manual agent tool/skill list")
@@ -189,8 +190,8 @@ def resolve_parent(models: dict, cli_args: list[str], env: dict) -> dict:
         index += 1
     backend = backend.lower()
     profiles = models.get("backends", {})
-    if backend not in {"gpt", "claude", "nanogpt"} or backend not in profiles:
-        raise ValueError("Tool-using child presets require the existing GPT/Claude/NanoGPT router profile")
+    if backend not in CHILD_BACKENDS or backend not in profiles:
+        raise ValueError("Tool-using child presets require the existing GPT/Claude/OpenCode Go router profile")
     profile = profiles[backend]
     model = model or profile.get("defaultModel")
     if model == "default":
@@ -201,16 +202,16 @@ def resolve_parent(models: dict, cli_args: list[str], env: dict) -> dict:
     route = None
     if model.lower().startswith("anthropic/gateway/"):
         family, separator, upstream = model[len("anthropic/gateway/"):].partition("/")
-        route = {"codex": "gpt", "claude": "claude", "nanogpt": "nanogpt"}.get(family.lower())
+        route = {"codex": "gpt", "claude": "claude", "opencode-go": "opencodego"}.get(family.lower())
         if not route or not separator or not upstream:
             raise ValueError("Unsupported explicit parent gateway route")
-        model = ("nanogpt/" + upstream.removeprefix("nanogpt/")) if route == "nanogpt" else upstream
+        model = ("opencode-go/" + upstream) if route == "opencodego" else upstream
     else:
         lowered = model.lower()
         route = ("claude" if lowered.startswith("claude") else
-                 "nanogpt" if lowered.startswith("nanogpt/") else
+                 "opencodego" if lowered.startswith("opencode-go/") else
                  "restricted" if lowered.startswith(("fugu", "gemini", "fcc-", "open_router/", "ollama/")) else "gpt")
-    if route not in {"gpt", "claude", "nanogpt"} or model not in profiles[route].get("availableModels", []):
+    if route not in CHILD_BACKENDS or model not in profiles[route].get("availableModels", []):
         raise ValueError("Unsupported or unregistered effective parent model/route")
     return {"backend": backend, "model": model, "route": route}
 

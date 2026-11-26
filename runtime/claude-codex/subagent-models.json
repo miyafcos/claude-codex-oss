@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelsSha256": "ee6c5c3a0c7542f1e6ecdedc2aa031103d5c2160f916c5c0e2fba5624856b3f8",
+  "modelsSha256": "9290d9272fc877d738cff2b7c9ea129d92195de52c01df8414c6a58baf24300d",
   "registeredModels": [
     "claude-fable-5-1",
     "claude-haiku-4-5",
@@ -23,13 +23,57 @@
     "gpt-6-sol",
     "gpt-6.1-sol",
     "gpt-6.1-terra",
-    "nanogpt/deepseek/deepseek-v4.1-flash-1017",
-    "nanogpt/z-ai/glm-5.3-flash",
-    "nanogpt/z-ai/glm-5.3-flash-apex-abliterated",
-    "nanogpt/z-ai/glm-5.3-flash-uncensored",
-    "nanogpt/z-ai/glm-5.3-thinking"
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
+    "opencode-go/glm-5.3",
+    "opencode-go/glm-5.3-flash",
+    "opencode-go/kimi-k3",
+    "opencode-go/minimax-m3",
+    "opencode-go/qwen3.8-max"
   ],
   "models": [
+    {
+      "name": "gpt-6-2-sol",
+      "model": "gpt-6.2-sol",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "defaultEffort": "max",
+      "agentType": "ccx-gpt-6-2-sol",
+      "backend": "gpt",
+      "definition": {
+        "description": "Explicit user-requested gpt-6.2-sol child; fixed effort=max. Do not select automatically. Use Workflow for a different effort.",
+        "prompt": "Work only on the user's explicitly requested model-specific subtask. Accept only non-confidential, self-contained task context. Never fork or request parent history. Do not choose another provider, recursively delegate, or silently change effort.",
+        "model": "gpt-6.2-sol",
+        "effort": "max"
+      }
+    },
+    {
+      "name": "gpt-6-2-astra",
+      "model": "gpt-6.2-astra",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "defaultEffort": "max",
+      "agentType": "ccx-gpt-6-2-astra",
+      "backend": "gpt",
+      "definition": {
+        "description": "Explicit user-requested gpt-6.2-astra child; fixed effort=max. Do not select automatically. Use Workflow for a different effort.",
+        "prompt": "Work only on the user's explicitly requested model-specific subtask. Accept only non-confidential, self-contained task context. Never fork or request parent history. Do not choose another provider, recursively delegate, or silently change effort.",
+        "model": "gpt-6.2-astra",
+        "effort": "max"
+      }
+    },
     {
       "name": "sol",
       "model": "gpt-6.1-sol",
@@ -291,91 +335,37 @@
       }
     },
     {
-      "name": "glm-uncensored",
-      "model": "nanogpt/z-ai/glm-5.3-flash-uncensored",
-      "efforts": [
-        "low",
-        "high"
-      ],
-      "defaultEffort": "high",
-      "agentType": "ccx-glm-uncensored",
-      "backend": "nanogpt",
-      "definition": {
-        "description": "Explicit user-requested nanogpt/z-ai/glm-5.3-flash-uncensored child; fixed effort=high. Do not select automatically. Use Workflow for a different effort.",
-        "prompt": "Work only on the user's explicitly requested model-specific subtask. Accept only non-confidential, self-contained task context. Never fork or request parent history. Do not choose another provider, recursively delegate, or silently change effort.",
-        "model": "nanogpt/z-ai/glm-5.3-flash-uncensored",
-        "effort": "high"
-      }
-    },
-    {
-      "name": "glm-apex",
-      "model": "nanogpt/z-ai/glm-5.3-flash-apex-abliterated",
+      "name": "glm",
+      "model": "opencode-go/glm-5.3",
       "efforts": [
         "low",
         "high",
         "max"
       ],
       "defaultEffort": "high",
-      "agentType": "ccx-glm-apex",
-      "backend": "nanogpt",
+      "agentType": "ccx-glm",
+      "backend": "opencodego",
       "definition": {
-        "description": "Explicit user-requested nanogpt/z-ai/glm-5.3-flash-apex-abliterated child; fixed effort=high. Do not select automatically. Use Workflow for a different effort.",
+        "description": "Explicit user-requested opencode-go/glm-5.3 child; fixed effort=high. Do not select automatically. Use Workflow for a different effort.",
         "prompt": "Work only on the user's explicitly requested model-specific subtask. Accept only non-confidential, self-contained task context. Never fork or request parent history. Do not choose another provider, recursively delegate, or silently change effort.",
-        "model": "nanogpt/z-ai/glm-5.3-flash-apex-abliterated",
+        "model": "opencode-go/glm-5.3",
         "effort": "high"
       }
     },
     {
-      "name": "glm-thinking",
-      "model": "nanogpt/z-ai/glm-5.3-thinking",
+      "name": "kimi",
+      "model": "opencode-go/kimi-k3",
       "efforts": [
-        "high",
         "max"
       ],
-      "defaultEffort": "high",
-      "agentType": "ccx-glm-thinking",
-      "backend": "nanogpt",
+      "defaultEffort": "max",
+      "agentType": "ccx-kimi",
+      "backend": "opencodego",
       "definition": {
-        "description": "Explicit user-requested nanogpt/z-ai/glm-5.3-thinking child; fixed effort=high. Do not select automatically. Use Workflow for a different effort.",
+        "description": "Explicit user-requested opencode-go/kimi-k3 child; fixed effort=max. Do not select automatically. Use Workflow for a different effort.",
         "prompt": "Work only on the user's explicitly requested model-specific subtask. Accept only non-confidential, self-contained task context. Never fork or request parent history. Do not choose another provider, recursively delegate, or silently change effort.",
-        "model": "nanogpt/z-ai/glm-5.3-thinking",
-        "effort": "high"
-      }
-    },
-    {
-      "name": "glm-flash",
-      "model": "nanogpt/z-ai/glm-5.3-flash",
-      "efforts": [
-        "low",
-        "high",
-        "max"
-      ],
-      "defaultEffort": "high",
-      "agentType": "ccx-glm-flash",
-      "backend": "nanogpt",
-      "definition": {
-        "description": "Explicit user-requested nanogpt/z-ai/glm-5.3-flash child; fixed effort=high. Do not select automatically. Use Workflow for a different effort.",
-        "prompt": "Work only on the user's explicitly requested model-specific subtask. Accept only non-confidential, self-contained task context. Never fork or request parent history. Do not choose another provider, recursively delegate, or silently change effort.",
-        "model": "nanogpt/z-ai/glm-5.3-flash",
-        "effort": "high"
-      }
-    },
-    {
-      "name": "deepseek",
-      "model": "nanogpt/deepseek/deepseek-v4.1-flash-1017",
-      "efforts": [
-        "low",
-        "high",
-        "max"
-      ],
-      "defaultEffort": "high",
-      "agentType": "ccx-deepseek",
-      "backend": "nanogpt",
-      "definition": {
-        "description": "Explicit user-requested nanogpt/deepseek/deepseek-v4.1-flash-1017 child; fixed effort=high. Do not select automatically. Use Workflow for a different effort.",
-        "prompt": "Work only on the user's explicitly requested model-specific subtask. Accept only non-confidential, self-contained task context. Never fork or request parent history. Do not choose another provider, recursively delegate, or silently change effort.",
-        "model": "nanogpt/deepseek/deepseek-v4.1-flash-1017",
-        "effort": "high"
+        "model": "opencode-go/kimi-k3",
+        "effort": "max"
       }
     }
   ]

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from subagent_models import build_registry, child_guard_hook
+from subagent_models import STANDARD_EFFORTS, build_registry, child_guard_hook
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +49,11 @@ def render_settings(models: dict[str, Any]) -> str:
 
 
 def render_model_defaults(models: dict[str, Any]) -> str:
+    context_tokens = {
+        card["id"]: card["contextTokens"]
+        for card in models["modelCards"]
+        if "contextTokens" in card
+    }
     cards = []
     for card in models["modelCards"]:
         cards.append(
@@ -80,7 +85,9 @@ def render_model_defaults(models: dict[str, Any]) -> str:
         "DEFAULT_CODEX_MODEL_MAPPINGS: list[ModelMappingRule] = [\n"
         + "\n".join(mappings)
         + "\n]\n\n\n"
+        f"CODEX_MODEL_CONTEXT_TOKENS: dict[str, int] = {context_tokens!r}\n\n\n"
         "__all__ = [\n"
+        '    "CODEX_MODEL_CONTEXT_TOKENS",\n'
         '    "DEFAULT_CODEX_MODEL_CARDS",\n'
         '    "DEFAULT_CODEX_MODEL_MAPPINGS",\n'
         "]\n"
@@ -112,8 +119,8 @@ def render_proxy_config(models: dict[str, Any]) -> str:
     # models are fetched by the adapter instead of being duplicated here.
     if "fcc" in backends:
         enabled.append("fcc")
-    if "nanogpt" in backends:
-        enabled.append("nanogpt")
+    if "opencodego" in backends:
+        enabled.append("opencodego")
     enabled_literal = "[" + ", ".join(f'"{name}"' for name in enabled) + "]"
     lines = [
         f"enabled_plugins = {enabled_literal}",
@@ -223,6 +230,33 @@ def _validate_backend_config(models: dict[str, Any]) -> list[str]:
             _check_scope(f"profiles.{name}", profile)
         else:
             errors.append(f"profiles.{name} must be an object")
+    go = backends.get("opencodego")
+    if isinstance(go, dict):
+        errors.extend(_validate_go_limits(go, models.get("subagentModels", [])))
+    return errors
+
+
+def _validate_go_limits(profile: dict[str, Any], children: list[dict[str, Any]]) -> list[str]:
+    limits = profile.get("modelLimits")
+    if not isinstance(limits, dict) or set(limits) != set(profile.get("availableModels", [])):
+        return ["OpenCode Go modelLimits must cover exactly the availableModels"]
+    errors = []
+    for model, policy in limits.items():
+        if not model.startswith("opencode-go/") or not isinstance(policy, dict):
+            errors.append(f"Invalid OpenCode Go model policy for {model}")
+            continue
+        maximum = policy.get("maxOutputTokens")
+        efforts = policy.get("efforts")
+        if (type(maximum) is not int or maximum <= 0
+                or not isinstance(efforts, list) or not efforts
+                or any(effort not in STANDARD_EFFORTS for effort in efforts)
+                or len(set(efforts)) != len(efforts)):
+            errors.append(f"Invalid OpenCode Go output limit or efforts for {model}")
+    if not errors and isinstance(children, list):
+        for child in children:
+            if isinstance(child, dict) and isinstance(child.get("model"), str) and child["model"] in limits:
+                if child.get("efforts") != limits[child["model"]]["efforts"]:
+                    errors.append(f"OpenCode Go child efforts must match modelLimits for {child['model']}")
     return errors
 
 
@@ -274,8 +308,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Generate claude-codex model config files from runtime/models.json."
     )
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--check", action="store_true", help="fail when generated files drift")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="fail when generated files drift (default)")
     mode.add_argument("--write", action="store_true", help="rewrite generated files")
     parser.add_argument("--models-json", type=Path, default=MODELS_JSON)
     return parser.parse_args(argv)
@@ -303,6 +337,9 @@ def main(argv: list[str] | None = None) -> int:
         print("Run: uv run python scripts/generate-model-configs.py --write", file=sys.stderr)
         return 1
     print("model config files are in sync")
+    aliases = models.get("backends", {}).get("gpt", models).get("aliases", {})
+    if aliases:
+        print("GPT aliases: " + ", ".join(f"{name}={target}" for name, target in aliases.items()))
     return 0
 
 

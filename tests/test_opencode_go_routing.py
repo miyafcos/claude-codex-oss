@@ -1,4 +1,4 @@
-"""Offline NanoGPT routing tests with local synthetic dispatcher fixtures."""
+"""Offline OpenCode Go routing tests with local synthetic dispatcher fixtures."""
 from __future__ import annotations
 
 import asyncio
@@ -242,29 +242,30 @@ def _list_models(registry, path="/router/v1/models"):
 
 
 @pytest.mark.parametrize("model", [
-    "nanogpt/z-ai/glm-5.3-flash-uncensored",
-    "nanogpt/deepseek/deepseek-v4.1-flash-1017",
-    "anthropic/gateway/nanogpt/z-ai/glm-5.3-flash-uncensored",
+    "opencode-go/glm-5.3",
+    "opencode-go/kimi-k3",
+    "anthropic/gateway/opencode-go/glm-5.3",
 ])
-def test_nanogpt_selection_never_reaches_codex(model):
+def test_opencode_go_selection_never_reaches_codex(model):
     codex = _FakeAdapter()
-    nano = _FakeAdapter()
+    go = _FakeAdapter()
     registry = _FakeRegistry({
         "codex": _FakeRuntime(adapter=codex),
-        "nanogpt": _FakeRuntime(adapter=nano),
+        "opencodego": _FakeRuntime(adapter=go),
     })
     request = _FakeRequest(model=model, registry=registry)
     _dispatch(request)
-    assert len(nano.calls) == 1
+    assert len(go.calls) == 1
     assert not codex.calls
-    assert "glm-5.3" in json.loads(nano.bodies[0])["model"] or "deepseek" in model
+    forwarded = json.loads(go.bodies[0])["model"]
+    assert forwarded == model.removeprefix("anthropic/gateway/opencode-go/")
     assert request.state.context.format_chain == [R.FORMAT_ANTHROPIC_MESSAGES]
 
 
-def test_missing_nanogpt_does_not_fallback():
+def test_missing_opencode_go_does_not_fallback():
     codex = _FakeAdapter()
     request = _FakeRequest(
-        model="nanogpt/z-ai/glm-5.3-flash-uncensored",
+        model="opencode-go/glm-5.3",
         registry=_FakeRegistry({"codex": _FakeRuntime(adapter=codex)}),
     )
     response = _dispatch(request)
@@ -272,24 +273,25 @@ def test_missing_nanogpt_does_not_fallback():
     assert not codex.calls
 
 
-def test_nanogpt_is_not_exposed_in_local_fcc_profile():
-    nano = _FakeAdapter()
+def test_opencode_go_is_not_exposed_in_local_fcc_profile():
+    go = _FakeAdapter()
     request = _FakeRequest(
-        model="nanogpt/z-ai/glm-5.3-flash-uncensored",
+        model="opencode-go/glm-5.3",
         path="/router/fcc/v1/messages",
-        registry=_FakeRegistry({"nanogpt": _FakeRuntime(adapter=nano)}),
+        registry=_FakeRegistry({"opencodego": _FakeRuntime(adapter=go)}),
     )
     assert _dispatch(request).status_code == 400
-    assert not nano.calls
+    assert not go.calls
 
 
-def test_nanogpt_discovery_namespace_routes_back_to_provider():
-    card = _FakeCard({"id": "z-ai/glm-5.3-flash-uncensored"})
+def test_opencode_go_discovery_namespace_routes_back_to_provider():
+    card = _FakeCard({"id": "glm-5.3"})
     registry = _FakeRegistry({
-        "nanogpt": _FakeRuntime(config=_FakeConfig([card])),
+        "opencodego": _FakeRuntime(config=_FakeConfig([card])),
     })
     catalog = _list_models(registry)
     assert len(catalog["data"]) == 1
     model_id = catalog["data"][0]["id"]
-    assert R._select_backend(model_id) == "nanogpt"
-    assert catalog["data"][0]["display_name"].startswith("NanoGPT - ")
+    assert R._select_backend(model_id) == "opencodego"
+    assert model_id == "anthropic/gateway/opencode-go/glm-5.3"
+    assert catalog["data"][0]["display_name"] == "OpenCode Go · glm-5.3"

@@ -10,6 +10,22 @@ from ccproxy.models.provider import ModelCard, ModelMappingRule
 
 DEFAULT_CODEX_MODEL_CARDS: list[ModelCard] = [
     ModelCard(
+        id='gpt-6.2-sol',
+        created=1794960000,
+        owned_by='openai',
+        permission=[],
+        root='gpt-6.2-sol',
+        parent=None,
+    ),
+    ModelCard(
+        id='gpt-6.2-astra',
+        created=1794960000,
+        owned_by='openai',
+        permission=[],
+        root='gpt-6.2-astra',
+        parent=None,
+    ),
+    ModelCard(
         id='gpt-6.1-sol',
         created=1790726400,
         owned_by='openai',
@@ -77,6 +93,8 @@ DEFAULT_CODEX_MODEL_CARDS: list[ModelCard] = [
 
 
 DEFAULT_CODEX_MODEL_MAPPINGS: list[ModelMappingRule] = [
+    ModelMappingRule(match='gpt-6.2-sol', target='gpt-6.2-sol', kind='exact'),
+    ModelMappingRule(match='gpt-6.2-astra', target='gpt-6.2-astra', kind='exact'),
     ModelMappingRule(match='gpt-6.1-sol', target='gpt-6.1-sol', kind='exact'),
     ModelMappingRule(match='gpt-6.1-terra', target='gpt-6.1-terra', kind='exact'),
     ModelMappingRule(match='gpt-6-astra', target='gpt-6-astra', kind='exact'),
@@ -89,7 +107,11 @@ DEFAULT_CODEX_MODEL_MAPPINGS: list[ModelMappingRule] = [
 ]
 
 
+CODEX_MODEL_CONTEXT_TOKENS: dict[str, int] = {'gpt-6.2-sol': 500000, 'gpt-6.2-astra': 272000}
+
+
 __all__ = [
+    "CODEX_MODEL_CONTEXT_TOKENS",
     "DEFAULT_CODEX_MODEL_CARDS",
     "DEFAULT_CODEX_MODEL_MAPPINGS",
 ]

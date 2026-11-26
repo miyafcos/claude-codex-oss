@@ -17,7 +17,7 @@ guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
 def prepared(tmp_path, models=None, args=None, env=None):
     models = DATA if models is None else models
     path = tmp_path / 'models.json'; path.write_text(json.dumps(models), encoding='utf-8')
-    return sm.prepare(sm.build_registry(models), ['deepseek=high'], args or [], models_path=path,
+    return sm.prepare(sm.build_registry(models), ['glm=high'], args or [], models_path=path,
                       registry_path=tmp_path / 'registry.json', config_dir=tmp_path / 'config',
                       session_dir=tmp_path / 'sessions', env=env or {})
 
@@ -30,7 +30,7 @@ def test_fix01_default_backend_is_rejected_before_record(tmp_path, backend):
     assert not (tmp_path / 'sessions').exists()
 
 
-@pytest.mark.parametrize('backend', ['gpt', 'claude', 'nanogpt'])
+@pytest.mark.parametrize('backend', ['gpt', 'claude', 'opencodego'])
 def test_fix01_supported_default_backend_and_precedence(tmp_path, backend):
     models = copy.deepcopy(DATA); models['defaultBackend'] = backend
     assert prepared(tmp_path, models)['parent']['backend'] == backend
@@ -52,11 +52,11 @@ def test_fix02_restricted_or_unknown_actual_parent_route(tmp_path, model, inline
     assert not (tmp_path / 'sessions').exists()
 
 
-@pytest.mark.parametrize('model', ['gpt-6-astra', 'claude-sonnet-5-5', 'nanogpt/z-ai/glm-5.3-thinking',
+@pytest.mark.parametrize('model', ['gpt-6-astra', 'claude-sonnet-5-5', 'opencode-go/glm-5.3',
     'anthropic/gateway/codex/gpt-6-astra', 'anthropic/gateway/claude/claude-sonnet-5-5',
-    'anthropic/gateway/nanogpt/z-ai/glm-5.3-thinking', 'sonnet'])
+    'anthropic/gateway/opencode-go/glm-5.3', 'sonnet'])
 def test_fix02_registered_routes_and_family_aliases(tmp_path, model):
-    assert prepared(tmp_path, args=['--model', model])['parent']['route'] in {'gpt', 'claude', 'nanogpt'}
+    assert prepared(tmp_path, args=['--model', model])['parent']['route'] in {'gpt', 'claude', 'opencodego'}
 
 
 @pytest.mark.parametrize('field', ['defaultModel', 'alias'])

@@ -374,24 +374,32 @@ $copyMap = @(
         Target = Join-Path $HomeDir ".config\ccproxy\plugins\fcc\plugin.py"
     }
     @{
-        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\nanogpt\__init__.py"
-        Target = Join-Path $HomeDir ".config\ccproxy\plugins\nanogpt\__init__.py"
+        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\opencode_go\__init__.py"
+        Target = Join-Path $HomeDir ".config\ccproxy\plugins\opencodego\__init__.py"
     }
     @{
-        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\nanogpt\config.py"
-        Target = Join-Path $HomeDir ".config\ccproxy\plugins\nanogpt\config.py"
+        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\opencode_go\config.py"
+        Target = Join-Path $HomeDir ".config\ccproxy\plugins\opencodego\config.py"
     }
     @{
-        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\nanogpt\adapter.py"
-        Target = Join-Path $HomeDir ".config\ccproxy\plugins\nanogpt\adapter.py"
+        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\opencode_go\adapter.py"
+        Target = Join-Path $HomeDir ".config\ccproxy\plugins\opencodego\adapter.py"
     }
     @{
-        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\nanogpt\credentials.py"
-        Target = Join-Path $HomeDir ".config\ccproxy\plugins\nanogpt\credentials.py"
+        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\opencode_go\credentials.py"
+        Target = Join-Path $HomeDir ".config\ccproxy\plugins\opencodego\credentials.py"
     }
     @{
-        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\nanogpt\plugin.py"
-        Target = Join-Path $HomeDir ".config\ccproxy\plugins\nanogpt\plugin.py"
+        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\opencode_go\plugin.py"
+        Target = Join-Path $HomeDir ".config\ccproxy\plugins\opencodego\plugin.py"
+    }
+    @{
+        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\opencode_go\billing.py"
+        Target = Join-Path $HomeDir ".config\ccproxy\plugins\opencodego\billing.py"
+    }
+    @{
+        Source = Join-Path $RepoRoot "runtime\ccproxy-plugins\opencode_go\protocol.py"
+        Target = Join-Path $HomeDir ".config\ccproxy\plugins\opencodego\protocol.py"
     },
     @{
         Source = Join-Path $RepoRoot "runtime\claude-codex\subagent-models.json"
@@ -1022,7 +1030,7 @@ $pluginChecks = @(
     @{ Name = "gemini_cli"; Path = (Join-Path $HomeDir ".config\ccproxy\plugins\gemini_cli\plugin.py") },
     @{ Name = "fugu"; Path = (Join-Path $HomeDir ".config\ccproxy\plugins\fugu\plugin.py") },
     @{ Name = "fcc"; Path = (Join-Path $HomeDir ".config\ccproxy\plugins\fcc\plugin.py") },
-    @{ Name = "nanogpt"; Path = (Join-Path $HomeDir ".config\ccproxy\plugins\nanogpt\plugin.py") }
+    @{ Name = "opencodego"; Path = (Join-Path $HomeDir ".config\ccproxy\plugins\opencodego\plugin.py") }
 )
 $pluginMissing = @($pluginChecks | Where-Object { -not (Test-Path $_.Path) })
 if ($pluginMissing.Count -gt 0) {
@@ -1032,7 +1040,7 @@ if ($pluginMissing.Count -gt 0) {
     Write-Host "  Dispatcher/Gemini routing will not work until these are present." -ForegroundColor Yellow
 }
 else {
-    Write-Host "Multiprovider plugins present: dispatcher, gemini_cli, fugu, fcc, nanogpt (discovered via [plugin_discovery])."
+    Write-Host "Multiprovider plugins present: dispatcher, gemini_cli, fugu, fcc, opencodego (discovered via [plugin_discovery])."
 }
 
 # === claude_api routes patch applied? (Claude backend が 422 になるのを防ぐ) ===

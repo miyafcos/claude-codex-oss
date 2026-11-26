@@ -145,7 +145,7 @@ def metadata_record(phase: str, request_id: Any, payload: Any, context: Any = No
     if isinstance(model, str) and re.fullmatch(r"(?:gpt|o[1-9])[a-zA-Z0-9._-]{0,80}", model):
         record["model"] = model
     effort = (data.get("reasoning") or {}).get("effort") if isinstance(data.get("reasoning"), dict) else None
-    if isinstance(effort, str) and effort in {"none", "minimal", "low", "medium", "high", "xhigh", "max"}:
+    if isinstance(effort, str) and effort in {"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}:
         record["effort"] = effort
     if "instructions" in data or "tools" in data:
         tools = data.get("tools") or []

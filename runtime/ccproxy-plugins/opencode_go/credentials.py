@@ -12,7 +12,7 @@ class _DataBlob(ctypes.Structure):
 
 def _crypt(data: bytes, *, protect: bool) -> bytes:
     if os.name != "nt":
-        raise OSError("NanoGPTの暗号化キー保存はWindows専用です。")
+        raise OSError("OpenCode Goの暗号化キー保存はWindows専用です。")
     buffer = ctypes.create_string_buffer(data)
     source = _DataBlob(len(data), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_ubyte)))
     output = _DataBlob()
@@ -27,7 +27,7 @@ def _crypt(data: bytes, *, protect: bool) -> bytes:
     ]
     operation.restype = wintypes.BOOL
     if not operation(ctypes.byref(source), None, None, None, None, 1, ctypes.byref(output)):
-        raise OSError("NanoGPTキーの暗号化処理に失敗しました。")
+        raise OSError("OpenCode Goキーの暗号化処理に失敗しました。")
     try:
         return ctypes.string_at(output.data, output.size)
     finally:

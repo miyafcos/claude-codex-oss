@@ -59,8 +59,9 @@ pub fn empty_ps_environment(env: &Env) -> bool {
 }
 // Normalized UTF-8 text: remove the BOM and fold CRLF to LF, nothing else.
 // Each version records the observable difference, not just its digest.
-pub const SUPPORTED_PS_VERSIONS: [(&str, bool); 4] = [
-    ("865244cae30c866fb8f472e3304b01a8fa8e9200d6014375f8d998a91754fdf6", true), // proposed current source; parity acceptance required
+pub const SUPPORTED_PS_VERSIONS: [(&str, bool); 5] = [
+    ("64201f3511fe8dae85e88a44d4cc798bb67031fdc7abc7066a464aefa97e8b94", true), // OpenCode Go proxy contract
+    ("865244cae30c866fb8f472e3304b01a8fa8e9200d6014375f8d998a91754fdf6", true), // previous launcher, alias notice
     (
         "1f48ee8b042c2258753cfeed416fd71182f1ee984f811486109d52eacfc8f372",
         false,
@@ -713,8 +714,8 @@ mod tests {
     #[test]
     fn explicit_child_options_delegate_before_paths_and_auth() {
         for args in [
-            vec!["--subagent".into(), "deepseek=high".into()],
-            vec!["--subagent=glm-thinking=max".into()],
+            vec!["--subagent".into(), "glm=high".into()],
+            vec!["--subagent=glm=max".into()],
             vec!["--list-subagent-models".into()],
         ] {
             assert!(has_subagent_options(&args));

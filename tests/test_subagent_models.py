@@ -23,7 +23,7 @@ spec.loader.exec_module(guard)
 
 def prepare(tmp_path, selections=None, args=None, env=None):
     config = tmp_path / "home \u65e5\u672c\u8a9e" / ".claude-codex/config"
-    return sm.prepare(DATA, selections or ["deepseek=high", "glm-thinking=max"], args or [],
+    return sm.prepare(DATA, selections or ["glm=high", "kimi=max"], args or [],
                       models_path=MODELS, registry_path=REGISTRY, config_dir=config,
                       session_dir=config.parent / "state/subagent-sessions", env=env or {})
 
@@ -36,16 +36,16 @@ def test_every_registered_supported_effort(entry, effort):
     assert sm.select(DATA, entry["model"] + "=" + effort, {}) == result
 
 
-@pytest.mark.parametrize("value", ["glm", "unknown=high", "deepseek=none", "deepseek=medium",
-                                  "glm-thinking=low", "glm-uncensored=max", "deepseek=", "=high", "DeepSeek=high"])
-def test_bad_or_ambiguous_selection_rejected(value):
+@pytest.mark.parametrize("value", ["unknown=high", "glm=none", "glm=medium",
+                                  "kimi=low", "kimi=high", "glm=", "=high", "GLM=high"])
+def test_bad_selection_rejected(value):
     with pytest.raises(ValueError):
         sm.select(DATA, value, {})
 
 
 def test_omitted_effort_is_disclosed():
-    result = sm.select(DATA, "glm-thinking", {})
-    assert result["effort"] == "high" and result["defaultedEffort"] is True
+    result = sm.select(DATA, "kimi", {})
+    assert result["effort"] == "max" and result["defaultedEffort"] is True
 
 
 @pytest.mark.parametrize("env", [
@@ -56,14 +56,14 @@ def test_omitted_effort_is_disclosed():
 def test_conflicting_environment_rejected_without_mutating(env):
     before = env.copy()
     with pytest.raises(ValueError):
-        sm.select(DATA, "deepseek=high", env)
+        sm.select(DATA, "glm=high", env)
     assert env == before
 
 
 def test_matching_workflow_environment_is_accepted():
-    assert sm.select(DATA, "deepseek=high", {
+    assert sm.select(DATA, "glm=high", {
         "CLAUDE_CODE_EFFORT_LEVEL": "high", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1",
-        "CLAUDE_CODE_SUBAGENT_MODEL": "nanogpt/deepseek/deepseek-v4.1-flash-1017",
+        "CLAUDE_CODE_SUBAGENT_MODEL": "opencode-go/glm-5.3",
     })["effort"] == "high"
 
 
@@ -75,7 +75,11 @@ def test_public_fable_is_an_ordinary_explicit_model_choice():
 
 
 def test_no_fugu_fcc_gemini_child_presets():
-    assert {e["backend"] for e in DATA["models"]} == {"gpt", "claude", "nanogpt"}
+    assert {e["backend"] for e in DATA["models"]} == {"gpt", "claude", "opencodego"}
+    assert {e["name"]: e["model"] for e in DATA["models"] if e["backend"] == "opencodego"} == {
+        "glm": "opencode-go/glm-5.3",
+        "kimi": "opencode-go/kimi-k3",
+    }
 
 
 @pytest.mark.parametrize("change", ["duplicate_name", "unknown_model", "unsupported_backend", "bad_default",
@@ -88,7 +92,7 @@ def test_invalid_registry_fails_closed(change):
     elif change == "duplicate_model":
         models["subagentModels"][1]["model"] = first["model"]
     elif change == "unknown_model":
-        first["model"] = "nanogpt/unknown"
+        first["model"] = "opencode-go/unknown"
     elif change == "unsupported_backend":
         first["model"] = "fugu-ultra"
     elif change == "bad_default":
@@ -117,7 +121,7 @@ def test_manual_definitions_and_session_id_preserved(tmp_path):
     result = prepare(tmp_path, args=["--agents", json.dumps(manual), "--session-id=" + sid, "-p", "fixture"])
     definitions = json.loads(result["agentsJson"])
     assert definitions["My_Agent"] == manual["My_Agent"]
-    assert set(definitions) == {"My_Agent", "ccx-deepseek", "ccx-glm-thinking"}
+    assert set(definitions) == {"My_Agent", "ccx-glm", "ccx-kimi"}
     assert result["args"][result["args"].index("--session-id") + 1] == sid
     record = sm.loads(Path(result["sessionPath"]).read_text(encoding="utf-8"))
     assert record["agents"] == definitions and record["agentsSha256"] == sm.digest(definitions)
@@ -131,13 +135,13 @@ def test_options_terminator_keeps_prompt_and_injection_order(tmp_path):
 
 
 @pytest.mark.parametrize("args", [
-    ["--agents", "{"], ["--agents", "[]"], ["--agents", '{"ccx-deepseek":{}}'],
-    ["--agents", '{"CCX-DeepSeek":{}}'],
+    ["--agents", "{"], ["--agents", "[]"], ["--agents", '{"ccx-glm":{}}'],
+    ["--agents", '{"CCX-GLM":{}}'],
     ["--agents", '{"a":{"prompt":"x","description":"x"},"A":{"prompt":"y","description":"y"}}'],
     ["--agents", '{"a":{"prompt":"x"}}'],
     ["--agents", '{"a":{"prompt":"x","description":"x","effort":"none"}}'],
     ["--agents", '{"a":{"prompt":"x","description":"x","model":"unknown"}}'],
-    ["--agents", '{"a":{"prompt":"x","description":"x","model":"nanogpt/z-ai/glm-5.3-thinking","effort":"low"}}'],
+    ["--agents", '{"a":{"prompt":"x","description":"x","model":"opencode-go/kimi-k3","effort":"low"}}'],
     ["--agents", '{"a":{"prompt":"x","description":"x","unknown":NaN}}'],
     ["--agents", '{"a":{"prompt":"x","description":"x","tools":1}}'],
     ["--agents"], ["--session-id"], ["--session-id", "bad"],
@@ -151,7 +155,7 @@ def test_invalid_launcher_arguments_fail_before_session_write(tmp_path, args):
 
 def test_duplicate_selection_is_rejected(tmp_path):
     with pytest.raises(ValueError, match="Duplicate child"):
-        prepare(tmp_path, selections=["deepseek=high", "deepseek=max"])
+        prepare(tmp_path, selections=["glm=high", "glm=max"])
 
 
 @pytest.mark.parametrize("backend", ["fugu", "fcc", "gemini"])
@@ -179,17 +183,17 @@ def selected_session(tmp_path, monkeypatch):
 
 def test_candidate_guard_allows_valid_session_only(selected_session):
     _, _, payload = selected_session
-    for name in ("ccx-deepseek", "ccx-glm-thinking"):
+    for name in ("ccx-glm", "ccx-kimi"):
         assert guard.decide({"subagent_type": name, "prompt": "Synthetic isolated task"}, payload)[0] == 0
 
 
 @pytest.mark.parametrize("override", [
-    {"model": "sonnet"}, {"model": "nanogpt/deepseek/deepseek-v4.1-flash-1017"},
+    {"model": "sonnet"}, {"model": "opencode-go/glm-5.3"},
     {"model": ""}, {"effort": "max"}, {"fork_context": True}, {"fork": True},
 ])
 def test_guard_rejects_call_override_or_fork(selected_session, override):
     _, _, payload = selected_session
-    assert guard.decide({"subagent_type": "ccx-deepseek", "prompt": "[FABLE-OK] synthetic", **override}, payload)[0] == 2
+    assert guard.decide({"subagent_type": "ccx-glm", "prompt": "[FABLE-OK] synthetic", **override}, payload)[0] == 2
 
 
 def test_guard_rejects_fork_bypass_in_selected_session(selected_session):
@@ -200,7 +204,7 @@ def test_guard_rejects_fork_bypass_in_selected_session(selected_session):
 def test_guard_rejects_environment_drift(selected_session, monkeypatch):
     _, _, payload = selected_session
     monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "max")
-    assert guard.decide({"subagent_type": "ccx-deepseek"}, payload)[0] == 2
+    assert guard.decide({"subagent_type": "ccx-glm"}, payload)[0] == 2
 
 
 def test_public_guard_fable_uses_same_session_contract(selected_session, tmp_path, monkeypatch):
@@ -221,15 +225,15 @@ def test_guard_rejects_mismatching_record(selected_session, field):
     result, record, payload = selected_session
     record[field] = "mismatch"
     Path(result["sessionPath"]).write_text(json.dumps(record), encoding="utf-8")
-    assert guard.decide({"subagent_type": "ccx-deepseek"}, payload)[0] == 2
+    assert guard.decide({"subagent_type": "ccx-glm"}, payload)[0] == 2
 
 
 def test_guard_rejects_final_definition_mismatch(selected_session, monkeypatch):
     result, record, payload = selected_session
     altered = record["agents"]
-    altered["ccx-deepseek"]["effort"] = "max"
+    altered["ccx-glm"]["effort"] = "max"
     monkeypatch.setenv("CLAUDE_CODEX_SUBAGENT_AGENTS", json.dumps(altered))
-    assert guard.decide({"subagent_type": "ccx-deepseek"}, payload)[0] == 2
+    assert guard.decide({"subagent_type": "ccx-glm"}, payload)[0] == 2
 
 
 @pytest.mark.parametrize("profile", ["config", "config-slim"])
@@ -249,23 +253,23 @@ def test_guard_deployment_layout_uses_active_config_registry(selected_session, m
     Path(result["sessionPath"]).write_text(json.dumps(record), encoding="utf-8")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", record["configDir"])
     monkeypatch.setattr(guard, "__file__", str(base.parents[1] / ".claude/scripts/agent-model-guard.py"))
-    assert guard.decide({"subagent_type": "ccx-deepseek"}, payload)[0] == 0
+    assert guard.decide({"subagent_type": "ccx-glm"}, payload)[0] == 0
 
 
 def test_guard_rejects_unknown_model_even_with_matching_record_hash(selected_session, monkeypatch):
     result, record, payload = selected_session
-    record["agents"]["ccx-deepseek"]["model"] = "nanogpt/unknown"
-    record["selected"]["ccx-deepseek"]["model"] = "nanogpt/unknown"
-    record["selected"]["ccx-deepseek"]["definition"]["model"] = "nanogpt/unknown"
+    record["agents"]["ccx-glm"]["model"] = "opencode-go/unknown"
+    record["selected"]["ccx-glm"]["model"] = "opencode-go/unknown"
+    record["selected"]["ccx-glm"]["definition"]["model"] = "opencode-go/unknown"
     record["agentsSha256"] = sm.digest(record["agents"])
     Path(result["sessionPath"]).write_text(json.dumps(record), encoding="utf-8")
     monkeypatch.setenv("CLAUDE_CODEX_SUBAGENT_AGENTS", json.dumps(record["agents"]))
-    assert guard.decide({"subagent_type": "ccx-deepseek"}, payload)[0] == 2
+    assert guard.decide({"subagent_type": "ccx-glm"}, payload)[0] == 2
 
 
 def test_public_guard_does_not_impose_personal_agent_roles(monkeypatch):
     monkeypatch.delenv("CLAUDE_CODEX_SUBAGENT_CONTEXT", raising=False)
-    assert guard.decide({"subagent_type": "ccx-deepseek"})[0] == 2
+    assert guard.decide({"subagent_type": "ccx-glm"})[0] == 2
     for model in (None, "inherit", "fable", "gpt-6-astra", "opus", "sonnet", "haiku"):
         call = {"subagent_type": "general-purpose", "prompt": "Synthetic ordinary task"}
         if model is not None:

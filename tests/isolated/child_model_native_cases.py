@@ -29,7 +29,7 @@ def fixture(tmp_path):
     ]:
         (config / target).write_bytes((ROOT / source).read_bytes())
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(
-        ("CLAUDE_", "ANTHROPIC_", "OPENAI_", "CCPROXY_", "MYCMUX_", "NANOGPT_"))}
+        ("CLAUDE_", "ANTHROPIC_", "OPENAI_", "CCPROXY_", "MYCMUX_", "OPENCODE_GO_"))}
     env.update({
         "HOME": str(home), "USERPROFILE": str(home), "CLAUDE_CODEX_HOME": str(home),
         "APPDATA": str(home / "appdata"), "LOCALAPPDATA": str(home / "local"),
@@ -42,7 +42,7 @@ def fixture(tmp_path):
     return exe, home, env
 
 
-@pytest.mark.parametrize("args", [["--subagent", "deepseek=high"], ["--subagent=glm-thinking=max"],
+@pytest.mark.parametrize("args", [["--subagent", "glm=high"], ["--subagent=kimi=max"],
                                   ["--list-subagent-models"]])
 def test_native_plan_delegates_before_auth_and_mutation(tmp_path, args):
     exe, home, env = fixture(tmp_path)
@@ -60,7 +60,7 @@ def test_native_actual_fallback_lists_without_proxy_or_auth(tmp_path):
     exe, home, env = fixture(tmp_path)
     result = subprocess.run([str(exe), "--list-subagent-models"], env=env, capture_output=True, timeout=30)
     assert result.returncode == 0, result.stderr
-    assert b"glm-thinking" in result.stdout and b"deepseek" in result.stdout
+    assert b"kimi" in result.stdout and b"glm" in result.stdout
     assert not (home / ".claude-codex/state").exists()
     assert not (home / ".claude-codex/data").exists()
 
@@ -79,9 +79,9 @@ def test_native_no_child_options_retains_existing_hash_gate(tmp_path):
 def test_staged_resolver_uses_adjacent_registry_without_flags(tmp_path):
     _, home, env = fixture(tmp_path)
     script = home / ".claude-codex/config/resolve-subagent.py"
-    result = subprocess.run([sys.executable, "-B", "-X", "utf8", str(script), "deepseek=high"],
+    result = subprocess.run([sys.executable, "-B", "-X", "utf8", str(script), "glm=high"],
                             env=env, capture_output=True, timeout=20)
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
-    assert selection["model"] == "nanogpt/deepseek/deepseek-v4.1-flash-1017"
+    assert selection["model"] == "opencode-go/glm-5.3"
     assert selection["effort"] == "high" and selection["workflowEnforced"] is False

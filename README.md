@@ -46,12 +46,14 @@ Cargoのオフラインビルドには、依存のキャッシュとWindowsの�
 
 ```powershell
 claude-codex --list-subagent-models
-claude-codex --subagent deepseek=high --subagent glm-thinking=max
+claude-codex --subagent glm=high --subagent kimi=max
 ```
 
 無指定では、子モデル指定機能が別 provider へ自動変更しません。Agent 定義の注入は新規セッション限定で、resume/continue/fork には対応しません。明示子セッションでは親履歴の fork を拒否し、session、定義、model、effort の整合を照合します。
 
-`python scripts/resolve-subagent.py deepseek=high` は Workflow 向けの事前検査です。実際の Workflow 呼出しを拘束するものではなく、呼出側で明示的な利用者指示と model/effort を確認します。別 provider へ渡す情報は機密を含まない自己完結の作業文脈に限定してください。
+`python scripts/resolve-subagent.py glm=high` は Workflow 向けの事前検査です。実際の Workflow 呼出しを拘束するものではなく、呼出側で明示的な利用者指示と model/effort を確認します。別 provider へ渡す情報は機密を含まない自己完結の作業文脈に限定してください。
+
+`glm` と `kimi` は OpenCode Go のモデルです。利用者自身の OpenCode Go サブスクリプションのAPIキーが必要で、`scripts/setup-opencode-go-key.py` で登録します（Windows のユーザー単位の暗号化で保存し、リポジトリには含みません）。OpenCode Go 側の Extra Usage と残高の自動チャージは OFF にしてください。利用枠を確認できない場合や、Go の枠以外から課金された可能性のある応答を受けた場合は、プロキシが以後の要求を止める設計です。
 
 ## 本導入の影響
 

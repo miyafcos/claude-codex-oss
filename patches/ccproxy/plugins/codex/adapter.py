@@ -10,6 +10,7 @@ import re
 
 from .bridge_identity import canonical_session, ID_HEADERS, AGENT_HEADERS
 from .bridge_metadata import COMPAT_MAX_LOG_BYTES, append_bounded, digest, metadata_record, offload_metadata
+from .model_defaults import CODEX_MODEL_CONTEXT_TOKENS
 from typing import Any, cast
 from urllib.parse import urlparse
 
@@ -40,9 +41,7 @@ from ccproxy.utils.model_mapper import restore_model_aliases
 logger = get_plugin_logger()
 
 
-# This is the GPT backend's effective context limit from runtime/models.json.
-# Keep the fallback local because the installed ccproxy patch cannot import the
-# repository's launcher configuration at runtime.
+# Historical fallback for models without an explicit context window.
 _DEFAULT_CODEX_CONTEXT_LIMIT_TOKENS = 200_000
 _ESTIMATED_CHARACTERS_PER_TOKEN = 4
 _ID_EXCLUSIONS = frozenset((*ID_HEADERS, *AGENT_HEADERS, "x-ccproxy-trace-id"))
@@ -522,13 +521,22 @@ class CodexAdapter(BaseHTTPAdapter):
             if append_bounded(Path(usage_path), dict(record, phase="response")):
                 metadata["bridge_usage_recorded"] = True
 
-    def _get_context_limit_tokens(self) -> tuple[int, str]:
+    def _get_context_limit_tokens(
+        self,
+        request_body: bytes | None = None,
+    ) -> tuple[int, str]:
         configured = (os.getenv("CLAUDE_CODE_MAX_CONTEXT_TOKENS", "") or "").strip()
         if configured:
             with contextlib.suppress(ValueError):
                 value = int(configured)
                 if value > 0:
                     return value, "CLAUDE_CODE_MAX_CONTEXT_TOKENS"
+        if request_body:
+            with contextlib.suppress(ValueError):
+                request = json.loads(request_body)
+                model = request.get("model") if isinstance(request, dict) else None
+                if isinstance(model, str) and model in CODEX_MODEL_CONTEXT_TOKENS:
+                    return CODEX_MODEL_CONTEXT_TOKENS[model], "codex_model_config"
         return _DEFAULT_CODEX_CONTEXT_LIMIT_TOKENS, "gpt_backend_default"
 
     def _estimate_context_actual_tokens(
@@ -574,7 +582,7 @@ class CodexAdapter(BaseHTTPAdapter):
         if not is_context_overflow:
             return event, None
 
-        limit_tokens, limit_source = self._get_context_limit_tokens()
+        limit_tokens, limit_source = self._get_context_limit_tokens(request_body)
         actual_tokens = self._estimate_context_actual_tokens(
             request_body,
             limit_tokens,

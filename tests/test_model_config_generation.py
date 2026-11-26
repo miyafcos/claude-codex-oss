@@ -27,18 +27,8 @@ gen = _load_generator()
 
 def test_runtime_models_json_has_expected_defaults() -> None:
     models = gen._load_models(_MODELS_JSON)
-    # 2026-09-23: GPT-6 Sol is the standard/subagent lane, GPT-6 Luna the fast lane,
-    # GPT-6 Astra stays the top tier + default; 5.6 tiers remain routable only.
     assert models["defaultModel"] == "gpt-6.1-sol"
     assert models["backends"]["gpt"]["defaultModel"] == "gpt-6.1-sol"
-    assert models["mappingRules"][0] == {
-        "match": "gpt-6.1-sol", "target": "gpt-6.1-sol", "kind": "exact"
-    }
-    assert models["aliases"]["fable"] == "gpt-6-astra"
-    assert models["aliases"]["opus"] == "gpt-6-astra"
-    assert models["aliases"]["sonnet"] == "gpt-6.1-sol"
-    assert models["aliases"]["haiku"] == "gpt-6-luna"
-    assert models["aliases"]["subagent"] == "gpt-6.1-sol"
     assert "gpt-5.6-sol" in models["availableModels"]
     assert "gpt-5.3-codex-spark" in models["disallowedAliasTargets"]
     assert "gpt-5.3-codex-spark" not in models["aliases"].values()
@@ -47,18 +37,19 @@ def test_runtime_models_json_has_expected_defaults() -> None:
     assert "max_effort" in models["capabilities"]
 
     gpt = models["backends"]["gpt"]
-    assert gpt["aliases"] == {
-        "fable": "gpt-6-astra",
-        "opus": "gpt-6-astra",
-        "sonnet": "gpt-6.1-sol",
+    assert gpt["aliases"] == models["aliases"] == {
+        "fable": "gpt-6.2-astra",
+        "opus": "gpt-6.2-astra",
+        "sonnet": "gpt-6.2-sol",
         "haiku": "gpt-6-luna",
-        "subagent": "gpt-6.1-sol",
+        "subagent": "gpt-6.2-sol",
     }
+    assert gpt["subagentModel"] == "gpt-6.2-sol"
     expected_picker_names = {
         "gpt": {
-            "fable": "GPT-6 Astra",
-            "opus": "GPT-6 Astra",
-            "sonnet": "GPT-6.1 Sol",
+            "fable": "GPT-6.2 Astra",
+            "opus": "GPT-6.2 Astra",
+            "sonnet": "GPT-6.2 Sol",
             "haiku": "GPT-6 Luna",
         },
         "claude": {
@@ -161,14 +152,16 @@ def test_generated_settings_does_not_block_dynamic_gateway_models() -> None:
     assert "model" not in settings
 
 
-def test_model_picker_preserves_existing_models_and_adds_nanogpt() -> None:
+def test_model_picker_includes_gpt62_legacy_models_and_opencode_go() -> None:
     models = gen._load_models(_MODELS_JSON)
     settings = gen._settings_payload(models)
     picker = settings["modelPicker"]
 
     assert picker == models["modelPicker"]
     assert picker["replaceBuiltInOptions"] is True
-    assert [option["model"] for option in picker["options"][:7]] == [
+    assert [option["model"] for option in picker["options"][:9]] == [
+        "gpt-6.2-sol",
+        "gpt-6.2-astra",
         "gpt-6.1-sol",
         "gpt-6.1-terra",
         "gpt-6-astra",
@@ -177,13 +170,21 @@ def test_model_picker_preserves_existing_models_and_adds_nanogpt() -> None:
         "claude-sonnet-5-5",
         "claude-haiku-5-5",
     ]
-    assert [option["model"] for option in picker["options"][7:]] == models["backends"]["nanogpt"]["availableModels"]
-    assert len(picker["options"][7:]) == 5
-    assert "nanogpt" in gen.render_proxy_config(models)
+    assert [option["model"] for option in picker["options"][9:]] == models["backends"]["opencodego"]["availableModels"]
+    go = models["backends"]["opencodego"]
+    assert go["availableModels"] == [
+        "opencode-go/glm-5.3", "opencode-go/glm-5.3-flash", "opencode-go/kimi-k3",
+        "opencode-go/qwen3.8-max", "opencode-go/minimax-m3",
+    ]
+    assert go["baseUrlPath"] == "/router"
+    assert go["defaultModel"] == go["subagentModel"] == "opencode-go/glm-5.3"
+    assert set(go["aliases"].values()) == {go["defaultModel"]}
+    assert all(option["label"].startswith("OpenCode Go · ") for option in picker["options"][9:])
+    assert "opencodego" in gen.render_proxy_config(models)
     assert all(option["label"] and option["description"] for option in picker["options"])
     assert all(
         option["behavesAs"] == "claude-opus-5-5"
-        for option in picker["options"][:4]
+        for option in picker["options"][:6]
     )
     routable = set(models["availableModels"])
     for backend in models["backends"].values():
@@ -230,7 +231,7 @@ def test_backend_context_windows_are_positive_integers() -> None:
         if "contextTokens" in backend
     }
 
-    assert backends_with_context == {"gpt": 1000000, "nanogpt": 1000000, "fcc": 52000}
+    assert backends_with_context == {"gpt": 1000000, "opencodego": 1000000, "fcc": 52000}
     assert all(
         isinstance(value, int) and not isinstance(value, bool) and value > 0
         for value in backends_with_context.values()
@@ -243,15 +244,22 @@ def test_generated_files_are_in_sync() -> None:
 
 
 def test_check_cli_passes() -> None:
-    result = subprocess.run(
-        [sys.executable, str(_SCRIPT), "--check"],
-        cwd=str(_REPO_ROOT),
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert result.returncode == 0, f"stdout={result.stdout!r} stderr={result.stderr!r}"
-    assert "in sync" in result.stdout
+    models = gen._load_models(_MODELS_JSON)
+    paths = gen.expected_files(models)
+    before = {path: path.read_bytes() for path in paths}
+    for flags in ([], ["--check"]):
+        result = subprocess.run(
+            [sys.executable, str(_SCRIPT), *flags],
+            cwd=str(_REPO_ROOT),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        assert result.returncode == 0, f"stdout={result.stdout!r} stderr={result.stderr!r}"
+        assert "in sync" in result.stdout
+        for alias, model in models["aliases"].items():
+            assert f"{alias}={model}" in result.stdout
+    assert {path: path.read_bytes() for path in paths} == before
 
 
 def test_proxy_config_is_generated_from_models() -> None:

@@ -41,6 +41,13 @@ if (@($allMap.Target | Group-Object | Where-Object Count -gt 1).Count) { throw '
 foreach ($entry in $allMap) {
     if (-not $entry.ContainsKey('Optional') -and -not (Test-Path -LiteralPath $entry.Source)) { throw "Missing distribution source: $($entry.Source)" }
 }
+$goSource = Join-Path $RepoRoot 'runtime\ccproxy-plugins\opencode_go'
+$goTarget = Join-Path $HomeDir '.config\ccproxy\plugins\opencodego'
+foreach ($source in Get-ChildItem -LiteralPath $goSource -Filter '*.py') {
+    $target = Join-Path $goTarget $source.Name
+    $match = @($allMap | Where-Object { $_.Source -eq $source.FullName -and $_.Target -eq $target })
+    if ($match.Count -ne 1) { throw "Missing OpenCode Go distribution entry: $($source.Name)" }
+}
 $manifest = Join-Path $HomeDir 'manifest.json'
 $cases = [Collections.Generic.List[string]]::new()
 function Save-Json($Path, $Value) {
@@ -190,7 +197,7 @@ def test_installed_full_and_slim_selection_and_guard(distribution, profile):
     config = home / '.claude-codex' / profile
     resolver = config / 'resolve-subagent.py'
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(
-        ('CLAUDE_', 'ANTHROPIC_', 'CCPROXY_', 'OPENAI_', 'NANOGPT_'))}
+        ('CLAUDE_', 'ANTHROPIC_', 'CCPROXY_', 'OPENAI_', 'OPENCODE_GO_'))}
     env.update(HOME=str(home), USERPROFILE=str(home), APPDATA=str(home / 'roaming'),
                LOCALAPPDATA=str(home / 'local'), TEMP=str(tmp_path), TMP=str(tmp_path))
 
@@ -200,20 +207,22 @@ def test_installed_full_and_slim_selection_and_guard(distribution, profile):
         assert result.returncode == code, result.stderr
         return result
 
-    assert b'deepseek' in resolve('--list').stdout
-    chosen = json.loads(resolve('deepseek=high').stdout)
+    listing = resolve('--list').stdout
+    assert b'opencode-go/glm-5.3' in listing and b'opencode-go/kimi-k3' in listing
+    chosen = json.loads(resolve('glm=high').stdout)
+    assert chosen['model'] == 'opencode-go/glm-5.3'
     assert chosen['effort'] == 'high' and chosen['workflowEnforced'] is False
-    resolve('deepseek=unsupported', code=2)
+    resolve('glm=unsupported', code=2)
     env['CLAUDE_CODE_EFFORT_LEVEL'] = 'low'
-    resolve('deepseek=high', code=2)
+    resolve('glm=high', code=2)
     env.pop('CLAUDE_CODE_EFFORT_LEVEL')
-    payload = dict(selections=['deepseek=high'], args=[], configDir=str(config),
+    payload = dict(selections=['glm=high'], args=[], configDir=str(config),
                    sessionDir=str(home / '.claude-codex/state/subagent-sessions'))
     prepared = json.loads(resolve('--prepare', input=json.dumps(payload).encode()).stdout)
     record = json.loads(Path(prepared['sessionPath']).read_text(encoding='utf-8'))
     guard = home / '.claude/scripts/agent-model-guard.py'
     tool = dict(tool_name='Agent', session_id=record['sessionId'],
-                tool_input=dict(subagent_type='ccx-deepseek', prompt='Synthetic fixture'))
+                tool_input=dict(subagent_type='ccx-glm', prompt='Synthetic fixture'))
     # Execute the actual installed settings hook, including its context wrapper.
     settings = json.loads((config / 'settings.json').read_text(encoding='utf-8-sig'))
     hook = next(h for row in settings['hooks']['PreToolUse'] for h in row['hooks']

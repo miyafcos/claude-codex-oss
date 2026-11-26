@@ -536,7 +536,7 @@ function Get-RuntimeGeneration {
         (Join-Path $HomeDir ".config\ccproxy\plugins\fcc"),
         (Join-Path $HomeDir ".config\ccproxy\plugins\fugu"),
         (Join-Path $HomeDir ".config\ccproxy\plugins\gemini_cli"),
-        (Join-Path $HomeDir ".config\ccproxy\plugins\nanogpt")
+        (Join-Path $HomeDir ".config\ccproxy\plugins\opencodego")
     )) {
         if (Test-Path -LiteralPath $dir) {
             $paths += @(Get-ChildItem -LiteralPath $dir -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '[\\/]__pycache__[\\/]' -and $_.Extension -notin @('.pyc', '.pyo') } | ForEach-Object { $_.FullName })

@@ -16,7 +16,7 @@ use std::{
     time::{Duration, Instant, UNIX_EPOCH},
 };
 
-pub const CONTRACT_SHA: &str = "898b01daba90c0ee9a346bf8dbdd9608f73e0896b2b6613a6968ec21cf5cd88b";
+pub const CONTRACT_SHA: &str = "b94a568304a07ff90b507d313fb28e57aec890809468ed4a50ffa8312d3f1478";
 pub const WAIT_NOTICE: &str =
     "[claude-codex] Waiting for another claude-codex launch to finish starting the proxy...";
 pub fn sha(bytes: &[u8]) -> String {

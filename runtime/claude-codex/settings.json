@@ -30,9 +30,21 @@
     "replaceBuiltInOptions": true,
     "options": [
       {
+        "model": "gpt-6.2-sol",
+        "label": "GPT-6.2 Sol",
+        "description": "通常作業（推奨）",
+        "behavesAs": "claude-opus-5-5"
+      },
+      {
+        "model": "gpt-6.2-astra",
+        "label": "GPT-6.2 Astra",
+        "description": "独立検証・難所",
+        "behavesAs": "claude-opus-5-5"
+      },
+      {
         "model": "gpt-6.1-sol",
         "label": "GPT-6.1 Sol",
-        "description": "通常作業（推奨）",
+        "description": "旧モデル（手動選択）",
         "behavesAs": "claude-opus-5-5"
       },
       {
@@ -44,7 +56,7 @@
       {
         "model": "gpt-6-astra",
         "label": "GPT-6 Astra",
-        "description": "独立検証・難所",
+        "description": "旧モデル（手動選択）",
         "behavesAs": "claude-opus-5-5"
       },
       {
@@ -69,33 +81,33 @@
         "description": "軽い検索・抽出"
       },
       {
-        "model": "nanogpt/z-ai/glm-5.3-flash-uncensored",
-        "label": "NanoGPT · GLM 5.3 Flash Uncensored",
-        "description": "サブスク限定・無検閲派生（試用）",
+        "model": "opencode-go/glm-5.3",
+        "label": "OpenCode Go · GLM-5.3",
+        "description": "OpenCode Go の既定モデル",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "nanogpt/z-ai/glm-5.3-flash-apex-abliterated",
-        "label": "NanoGPT · Apex Flash 1 Abliterated",
-        "description": "サブスク限定・拒否動作を変更した実験版",
+        "model": "opencode-go/glm-5.3-flash",
+        "label": "OpenCode Go · GLM-5.3 Flash",
+        "description": "1M 文脈・ツール対応",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "nanogpt/z-ai/glm-5.3-thinking",
-        "label": "NanoGPT · GLM 5.3 Thinking",
-        "description": "サブスク限定・通常モデルとの比較用",
+        "model": "opencode-go/kimi-k3",
+        "label": "OpenCode Go · Kimi K3",
+        "description": "1M 文脈・ツール対応",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "nanogpt/z-ai/glm-5.3-flash",
-        "label": "NanoGPT · GLM 5.3 Flash",
-        "description": "サブスク限定・通常Flashとの比較用",
+        "model": "opencode-go/qwen3.8-max",
+        "label": "OpenCode Go · Qwen3.8 Max",
+        "description": "1M 文脈・ツール対応",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "nanogpt/deepseek/deepseek-v4.1-flash-1017",
-        "label": "NanoGPT · DeepSeek V4.1 Flash 1017",
-        "description": "サブスク限定・DeepSeek比較用",
+        "model": "opencode-go/minimax-m3",
+        "label": "OpenCode Go · MiniMax M3",
+        "description": "1M 文脈・ツール対応",
         "behavesAs": "claude-opus-5-5"
       }
     ]

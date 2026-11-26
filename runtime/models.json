@@ -6,9 +6,21 @@
     "replaceBuiltInOptions": true,
     "options": [
       {
+        "model": "gpt-6.2-sol",
+        "label": "GPT-6.2 Sol",
+        "description": "通常作業（推奨）",
+        "behavesAs": "claude-opus-5-5"
+      },
+      {
+        "model": "gpt-6.2-astra",
+        "label": "GPT-6.2 Astra",
+        "description": "独立検証・難所",
+        "behavesAs": "claude-opus-5-5"
+      },
+      {
         "model": "gpt-6.1-sol",
         "label": "GPT-6.1 Sol",
-        "description": "通常作業（推奨）",
+        "description": "旧モデル（手動選択）",
         "behavesAs": "claude-opus-5-5"
       },
       {
@@ -20,7 +32,7 @@
       {
         "model": "gpt-6-astra",
         "label": "GPT-6 Astra",
-        "description": "独立検証・難所",
+        "description": "旧モデル（手動選択）",
         "behavesAs": "claude-opus-5-5"
       },
       {
@@ -45,38 +57,40 @@
         "description": "軽い検索・抽出"
       },
       {
-        "model": "nanogpt/z-ai/glm-5.3-flash-uncensored",
-        "label": "NanoGPT · GLM 5.3 Flash Uncensored",
-        "description": "サブスク限定・無検閲派生（試用）",
+        "model": "opencode-go/glm-5.3",
+        "label": "OpenCode Go · GLM-5.3",
+        "description": "OpenCode Go の既定モデル",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "nanogpt/z-ai/glm-5.3-flash-apex-abliterated",
-        "label": "NanoGPT · Apex Flash 1 Abliterated",
-        "description": "サブスク限定・拒否動作を変更した実験版",
+        "model": "opencode-go/glm-5.3-flash",
+        "label": "OpenCode Go · GLM-5.3 Flash",
+        "description": "1M 文脈・ツール対応",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "nanogpt/z-ai/glm-5.3-thinking",
-        "label": "NanoGPT · GLM 5.3 Thinking",
-        "description": "サブスク限定・通常モデルとの比較用",
+        "model": "opencode-go/kimi-k3",
+        "label": "OpenCode Go · Kimi K3",
+        "description": "1M 文脈・ツール対応",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "nanogpt/z-ai/glm-5.3-flash",
-        "label": "NanoGPT · GLM 5.3 Flash",
-        "description": "サブスク限定・通常Flashとの比較用",
+        "model": "opencode-go/qwen3.8-max",
+        "label": "OpenCode Go · Qwen3.8 Max",
+        "description": "1M 文脈・ツール対応",
         "behavesAs": "claude-opus-5-5"
       },
       {
-        "model": "nanogpt/deepseek/deepseek-v4.1-flash-1017",
-        "label": "NanoGPT · DeepSeek V4.1 Flash 1017",
-        "description": "サブスク限定・DeepSeek比較用",
+        "model": "opencode-go/minimax-m3",
+        "label": "OpenCode Go · MiniMax M3",
+        "description": "1M 文脈・ツール対応",
         "behavesAs": "claude-opus-5-5"
       }
     ]
   },
   "availableModels": [
+    "gpt-6.2-sol",
+    "gpt-6.2-astra",
     "gpt-6.1-sol",
     "gpt-6.1-terra",
     "gpt-6-astra",
@@ -87,24 +101,24 @@
     "gpt-5.6-luna"
   ],
   "aliases": {
-    "fable": "gpt-6-astra",
-    "opus": "gpt-6-astra",
-    "sonnet": "gpt-6.1-sol",
+    "fable": "gpt-6.2-astra",
+    "opus": "gpt-6.2-astra",
+    "sonnet": "gpt-6.2-sol",
     "haiku": "gpt-6-luna",
-    "subagent": "gpt-6.1-sol"
+    "subagent": "gpt-6.2-sol"
   },
   "disallowedAliasTargets": [
     "gpt-5.3-codex-spark"
   ],
   "display": {
     "name": "GPT-6",
-    "fableName": "GPT-6 Astra",
-    "opusName": "GPT-6 Astra",
-    "sonnetName": "GPT-6.1 Sol",
+    "fableName": "GPT-6.2 Astra",
+    "opusName": "GPT-6.2 Astra",
+    "sonnetName": "GPT-6.2 Sol",
     "haikuName": "GPT-6 Luna",
-    "fableDescription": "Frontier OpenAI subscription route via Codex backend (GPT-6 Astra)",
-    "opusDescription": "Frontier OpenAI subscription route via Codex backend (GPT-6 Astra)",
-    "sonnetDescription": "Balanced workhorse OpenAI subscription route via Codex backend (GPT-6.1 Sol, 2026-10-13 standard)",
+    "fableDescription": "Frontier OpenAI subscription route via Codex backend (GPT-6.2 Astra)",
+    "opusDescription": "Frontier OpenAI subscription route via Codex backend (GPT-6.2 Astra)",
+    "sonnetDescription": "Balanced workhorse OpenAI subscription route via Codex backend (GPT-6.2 Sol)",
     "haikuDescription": "Fast OpenAI subscription route via Codex backend (GPT-6 Luna)"
   },
   "capabilities": [
@@ -116,6 +130,18 @@
     "interleaved_thinking"
   ],
   "modelCards": [
+    {
+      "id": "gpt-6.2-sol",
+      "created": 1794960000,
+      "owned_by": "openai",
+      "contextTokens": 500000
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "created": 1794960000,
+      "owned_by": "openai",
+      "contextTokens": 272000
+    },
     {
       "id": "gpt-6.1-sol",
       "created": 1790726400,
@@ -158,6 +184,16 @@
     }
   ],
   "mappingRules": [
+    {
+      "match": "gpt-6.2-sol",
+      "target": "gpt-6.2-sol",
+      "kind": "exact"
+    },
+    {
+      "match": "gpt-6.2-astra",
+      "target": "gpt-6.2-astra",
+      "kind": "exact"
+    },
     {
       "match": "gpt-6.1-sol",
       "target": "gpt-6.1-sol",
@@ -205,6 +241,8 @@
     }
   ],
   "subagentModels": [
+    {"name": "gpt-6-2-sol", "model": "gpt-6.2-sol", "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"], "defaultEffort": "max"},
+    {"name": "gpt-6-2-astra", "model": "gpt-6.2-astra", "efforts": ["low", "medium", "high", "xhigh", "max", "ultra"], "defaultEffort": "max"},
     {"name": "sol", "model": "gpt-6.1-sol", "efforts": ["low", "medium", "high", "xhigh", "max"], "defaultEffort": "max"},
     {"name": "terra", "model": "gpt-6.1-terra", "efforts": ["low", "medium", "high", "xhigh", "max"], "defaultEffort": "low"},
     {"name": "astra", "model": "gpt-6-astra", "efforts": ["low", "medium", "high", "xhigh", "max"], "defaultEffort": "max"},
@@ -218,20 +256,19 @@
     {"name": "claude-sonnet", "model": "claude-sonnet-5-5", "efforts": ["low", "medium", "high", "xhigh", "max"], "defaultEffort": "high"},
     {"name": "claude-haiku", "model": "claude-haiku-5-5", "efforts": ["low", "medium", "high", "xhigh", "max"], "defaultEffort": "high"},
     {"name": "claude-sonnet-5", "model": "claude-sonnet-5", "efforts": ["low", "medium", "high", "xhigh", "max"], "defaultEffort": "high"},
-    {"name": "glm-uncensored", "model": "nanogpt/z-ai/glm-5.3-flash-uncensored", "efforts": ["low", "high"], "defaultEffort": "high"},
-    {"name": "glm-apex", "model": "nanogpt/z-ai/glm-5.3-flash-apex-abliterated", "efforts": ["low", "high", "max"], "defaultEffort": "high"},
-    {"name": "glm-thinking", "model": "nanogpt/z-ai/glm-5.3-thinking", "efforts": ["high", "max"], "defaultEffort": "high"},
-    {"name": "glm-flash", "model": "nanogpt/z-ai/glm-5.3-flash", "efforts": ["low", "high", "max"], "defaultEffort": "high"},
-    {"name": "deepseek", "model": "nanogpt/deepseek/deepseek-v4.1-flash-1017", "efforts": ["low", "high", "max"], "defaultEffort": "high"}
+    {"name": "glm", "model": "opencode-go/glm-5.3", "efforts": ["low", "high", "max"], "defaultEffort": "high"},
+    {"name": "kimi", "model": "opencode-go/kimi-k3", "efforts": ["max"], "defaultEffort": "max"}
   ],
-  "_backendsDoc": "schemaVersion 2: per-backend profiles. GPT, Claude, and Fugu share /router discovery. FCC is isolated at /router/fcc because Claude Code 2.1.237 has one process-wide context guard and cannot safely mix its 52k context with 200k models. --backend selects the pinned initial model and family aliases.",
+  "_backendsDoc": "schemaVersion 2: per-backend profiles. GPT, Claude, Fugu, and OpenCode Go share /router discovery. FCC is isolated at /router/fcc because Claude Code 2.1.237 has one process-wide context guard and cannot safely mix its 52k context with 200k models. --backend selects the pinned initial model and family aliases.",
   "backends": {
     "gpt": {
       "baseUrlPath": "/router",
       "defaultModel": "gpt-6.1-sol",
       "contextTokens": 1000000,
-      "subagentModel": "gpt-6.1-sol",
+      "subagentModel": "gpt-6.2-sol",
       "availableModels": [
+        "gpt-6.2-sol",
+        "gpt-6.2-astra",
         "gpt-6.1-sol",
         "gpt-6.1-terra",
         "gpt-6-astra",
@@ -242,11 +279,11 @@
         "gpt-5.6-luna"
       ],
       "aliases": {
-        "fable": "gpt-6-astra",
-        "opus": "gpt-6-astra",
-        "sonnet": "gpt-6.1-sol",
+        "fable": "gpt-6.2-astra",
+        "opus": "gpt-6.2-astra",
+        "sonnet": "gpt-6.2-sol",
         "haiku": "gpt-6-luna",
-        "subagent": "gpt-6.1-sol"
+        "subagent": "gpt-6.2-sol"
       },
       "capabilities": [
         "effort",
@@ -258,13 +295,13 @@
       ],
       "display": {
         "name": "GPT-6",
-        "fableName": "GPT-6 Astra",
-        "opusName": "GPT-6 Astra",
-        "sonnetName": "GPT-6.1 Sol",
+        "fableName": "GPT-6.2 Astra",
+        "opusName": "GPT-6.2 Astra",
+        "sonnetName": "GPT-6.2 Sol",
         "haikuName": "GPT-6 Luna",
-        "fableDescription": "Frontier OpenAI subscription route via Codex backend (GPT-6 Astra)",
-        "opusDescription": "Frontier OpenAI subscription route via Codex backend (GPT-6 Astra)",
-        "sonnetDescription": "Balanced workhorse OpenAI subscription route via Codex backend (GPT-6.1 Sol, 2026-10-13 standard)",
+        "fableDescription": "Frontier OpenAI subscription route via Codex backend (GPT-6.2 Astra)",
+        "opusDescription": "Frontier OpenAI subscription route via Codex backend (GPT-6.2 Astra)",
+        "sonnetDescription": "Balanced workhorse OpenAI subscription route via Codex backend (GPT-6.2 Sol)",
         "haikuDescription": "Fast OpenAI subscription route via Codex backend (GPT-6 Luna)"
       }
     },
@@ -367,39 +404,43 @@
         "haikuDescription": "Fugu (fast mini, low-latency single-model)"
       }
     },
-    "nanogpt": {
+    "opencodego": {
       "baseUrlPath": "/router",
-      "defaultModel": "nanogpt/z-ai/glm-5.3-flash-uncensored",
-      "subagentModel": "nanogpt/z-ai/glm-5.3-flash-uncensored",
+      "defaultModel": "opencode-go/glm-5.3",
+      "subagentModel": "opencode-go/glm-5.3",
       "contextTokens": 1000000,
-      "upstreamAliases": {
-        "z-ai/glm-5.3-thinking": "z-ai/glm-5.3:thinking"
-      },
       "availableModels": [
-        "nanogpt/z-ai/glm-5.3-flash-uncensored",
-        "nanogpt/z-ai/glm-5.3-flash-apex-abliterated",
-        "nanogpt/z-ai/glm-5.3-thinking",
-        "nanogpt/z-ai/glm-5.3-flash",
-        "nanogpt/deepseek/deepseek-v4.1-flash-1017"
+        "opencode-go/glm-5.3",
+        "opencode-go/glm-5.3-flash",
+        "opencode-go/kimi-k3",
+        "opencode-go/qwen3.8-max",
+        "opencode-go/minimax-m3"
       ],
+      "modelLimits": {
+        "opencode-go/glm-5.3": {"maxOutputTokens": 131072, "efforts": ["low", "high", "max"]},
+        "opencode-go/glm-5.3-flash": {"maxOutputTokens": 131072, "efforts": ["low", "high", "max"]},
+        "opencode-go/kimi-k3": {"maxOutputTokens": 1048576, "efforts": ["max"]},
+        "opencode-go/qwen3.8-max": {"maxOutputTokens": 131072, "efforts": ["low", "medium", "xhigh"]},
+        "opencode-go/minimax-m3": {"maxOutputTokens": 131072, "efforts": ["low", "high"]}
+      },
       "aliases": {
-        "fable": "nanogpt/z-ai/glm-5.3-flash-uncensored",
-        "opus": "nanogpt/z-ai/glm-5.3-flash-uncensored",
-        "sonnet": "nanogpt/z-ai/glm-5.3-flash-uncensored",
-        "haiku": "nanogpt/z-ai/glm-5.3-flash-uncensored",
-        "subagent": "nanogpt/z-ai/glm-5.3-flash-uncensored"
+        "fable": "opencode-go/glm-5.3",
+        "opus": "opencode-go/glm-5.3",
+        "sonnet": "opencode-go/glm-5.3",
+        "haiku": "opencode-go/glm-5.3",
+        "subagent": "opencode-go/glm-5.3"
       },
       "capabilities": ["effort", "thinking", "adaptive_thinking"],
       "display": {
-        "name": "NanoGPT (subscription only)",
-        "fableName": "NanoGPT GLM Uncensored",
-        "opusName": "NanoGPT GLM Uncensored",
-        "sonnetName": "NanoGPT GLM Uncensored",
-        "haikuName": "NanoGPT GLM Uncensored",
-        "fableDescription": "NanoGPT subscription-only route",
-        "opusDescription": "NanoGPT subscription-only route",
-        "sonnetDescription": "NanoGPT subscription-only route",
-        "haikuDescription": "NanoGPT subscription-only route"
+        "name": "OpenCode Go",
+        "fableName": "OpenCode Go · GLM-5.3",
+        "opusName": "OpenCode Go · GLM-5.3",
+        "sonnetName": "OpenCode Go · GLM-5.3",
+        "haikuName": "OpenCode Go · GLM-5.3",
+        "fableDescription": "OpenCode Go subscription route",
+        "opusDescription": "OpenCode Go subscription route",
+        "sonnetDescription": "OpenCode Go subscription route",
+        "haikuDescription": "OpenCode Go subscription route"
       }
     },
     "fcc": {

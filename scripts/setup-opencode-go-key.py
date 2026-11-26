@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+import csv
 import importlib.util
-import json
 import os
 import re
 import subprocess
@@ -17,59 +17,77 @@ class _NoRedirect(HTTPRedirectHandler):
         raise HTTPError(request.full_url, code, "リダイレクトは許可しません。", headers, file_pointer)
 
 
-def _credentials():
-    path = Path(__file__).resolve().parents[1] / "runtime" / "ccproxy-plugins" / "nanogpt" / "credentials.py"
-    spec = importlib.util.spec_from_file_location("nanogpt_key_credentials", path)
+def _plugin_module(name: str):
+    path = Path(__file__).resolve().parents[1] / "runtime" / "ccproxy-plugins" / "opencode_go" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"opencode_go_key_{name}", path)
     if spec is None or spec.loader is None:
-        raise RuntimeError("キー暗号化モジュールがありません。")
+        raise RuntimeError("OpenCode Go のプラグインを読み込めません。")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 def _check_subscription(api_key: str) -> None:
+    protocol = _plugin_module("protocol")
     request = Request(
-        "https://nano-gpt.com/api/subscription/v1/usage",
-        headers={"Authorization": f"Bearer {api_key}"},
+        protocol.USAGE_URL,
+        headers={"Authorization": f"Bearer {api_key}", "User-Agent": protocol.USER_AGENT},
+        method="GET",
     )
     with build_opener(_NoRedirect()).open(request, timeout=30) as response:
         if response.status != 200:
-            raise ValueError("サブスク状態を確認できません。キーは保存しません。")
-        payload = json.load(response)
-    routing = payload.get("routing", {}) if isinstance(payload, dict) else {}
-    if not isinstance(routing, dict) or routing.get("paidSpendPolicyAllowsBalance") is not False:
-        raise ValueError("NanoGPTのAPIキー設定をSubscription onlyにしてから登録してください。")
-    if routing.get("recommendedMode") != "subscription" or routing.get("subscriptionQuotaAvailable") is not True:
-        raise ValueError("有効なサブスク利用枠を確認できません。契約とキー設定を確認してください。")
+            raise ValueError("OpenCode Go の利用資格を確認できませんでした。キーは保存していません。")
+
+
+def _restrict_acl(path: Path, account_sid: str) -> None:
+    subprocess.run(
+        ["icacls.exe", str(path), "/inheritance:r", "/grant:r", f"*{account_sid}:F"],
+        check=True, capture_output=True,
+    )
+
+
+def _dated_path(target: Path, label: str) -> Path:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    return target.with_name(f"{target.name}.{label}-{stamp}")
 
 
 def _save_key(api_key: str) -> Path:
-    target = Path.home() / ".claude-codex" / "keys" / "nanogpt.dpapi"
-    protected = _credentials().protect_key(api_key)
+    target = Path.home() / ".claude-codex" / "keys" / "opencode-go.dpapi"
+    credentials = _plugin_module("credentials")
+    protected = credentials.protect_key(api_key)
     target.parent.mkdir(parents=True, exist_ok=True)
     identity = subprocess.run(
         ["whoami.exe", "/user", "/fo", "csv", "/nh"],
         check=True, capture_output=True, text=True, encoding="utf-8",
     )
-    import csv
     account_sid = next(csv.reader([identity.stdout.strip()]))[1]
     if not re.fullmatch(r"S-1-[0-9-]+", account_sid):
         raise ValueError("Windowsユーザーの識別子を確認できません。")
-    staging = target.with_name("nanogpt.dpapi.pending-" + uuid4().hex)
-    with staging.open("xb") as destination:
-        destination.write(protected)
-    subprocess.run(
-        ["icacls.exe", str(staging), "/inheritance:r", "/grant:r", f"*{account_sid}:F"],
-        check=True, capture_output=True,
-    )
-    if _credentials().read_key(staging) != api_key:
-        raise ValueError("保存前の復号検証に失敗しました。旧キーは変更しません。")
-    if target.exists():
-        backup = target.with_name("nanogpt.dpapi.bak-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
-        with backup.open("xb") as destination:
-            destination.write(target.read_bytes())
-    os.replace(staging, target)
+    staging = target.with_name(target.name + ".pending-" + uuid4().hex)
+    created = False
+    try:
+        with staging.open("xb") as destination:
+            created = True
+            destination.write(protected)
+        _restrict_acl(staging, account_sid)
+        if credentials.read_key(staging) != api_key:
+            raise ValueError("保存前の復号検証に失敗しました。旧キーは変更しません。")
+        if target.exists():
+            backup = _dated_path(target, "bak")
+            with backup.open("xb") as destination:
+                destination.write(target.read_bytes())
+            _restrict_acl(backup, account_sid)
+        os.replace(staging, target)
+    except BaseException:
+        if created and staging.exists():
+            staging.rename(_dated_path(target, "quarantine"))
+        raise
     return target
+
+
+def _register_key(api_key: str) -> Path:
+    _check_subscription(api_key)
+    return _save_key(api_key)
 
 
 def main() -> None:
@@ -79,11 +97,11 @@ def main() -> None:
     from tkinter import messagebox
 
     window = tk.Tk()
-    window.title("NanoGPT APIキー登録")
+    window.title("OpenCode Go API キー登録")
     window.geometry("610x280")
     window.resizable(False, False)
     tk.Label(
-        window, text="NanoGPTのAPI画面で作成した専用キーを入力してください。\nBilling modeはSubscription onlyにしてください。\nキーはこのPCのユーザー専用に暗号化し、会話・リポジトリへ保存しません。",
+        window, text="OpenCode Console で発行したキーを入力してください。\nGo の Extra Usage と Console 残高の自動チャージを OFF にしてください。\nWindows の現在のユーザー用にキーを暗号化します。",
         justify="left", padx=20, pady=20,
     ).pack(anchor="w")
     entry = tk.Entry(window, show="*", width=72)
@@ -96,11 +114,10 @@ def main() -> None:
         if not api_key or any(character.isspace() for character in api_key):
             messagebox.showerror("入力確認", "有効なAPIキーを入力してください。", parent=window)
             return
-        status.set("サブスク枠と従量課金禁止の設定を確認しています…")
+        status.set("OpenCode Go の利用資格を確認しています…")
         window.update_idletasks()
         try:
-            _check_subscription(api_key)
-            target = _save_key(api_key)
+            target = _register_key(api_key)
         except (HTTPError, URLError, TimeoutError):
             status.set("APIキーまたは接続を確認できませんでした。保存していません。")
             return
@@ -111,10 +128,10 @@ def main() -> None:
             status.set("暗号化保存に失敗しました。保存先とアクセス権を確認してください。")
             return
         entry.delete(0, tk.END)
-        messagebox.showinfo("登録完了", f"サブスク限定キーを暗号化保存しました。\n{target}", parent=window)
+        messagebox.showinfo("登録完了", f"OpenCode Go キーを暗号化保存しました。\n{target}", parent=window)
         window.destroy()
 
-    tk.Button(window, text="サブスク限定を確認して暗号化保存", command=save, padx=10).pack(pady=5)
+    tk.Button(window, text="Go の利用資格を確認して暗号化保存", command=save, padx=10).pack(pady=5)
     entry.focus_set()
     window.mainloop()
 
