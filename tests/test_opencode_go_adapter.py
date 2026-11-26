@@ -616,26 +616,76 @@ def test_upstream_error_event_is_forwarded_and_recorded_without_latch(tmp_path, 
     asyncio.run(consume())
 
 
-@pytest.mark.parametrize("streaming", [True, False])
-def test_upstream_body_break_latches_with_client_still_connected(tmp_path, mock_provider, streaming):
+def test_non_stream_body_break_latches_with_client_still_connected(tmp_path, mock_provider):
     async def consume():
-        initial = _wire([_START]).content if streaming else b'{"usage":'
-        wire = _InterruptedWire(initial, None, failure=httpx.RemoteProtocolError("synthetic body break"))
+        wire = _InterruptedWire(b'{"usage":', None, failure=httpx.RemoteProtocolError("synthetic body break"))
         wire.resume.set()
-        calls, clients = mock_provider(lambda req: _body_reply(req, wire, stream=streaming))
+        calls, clients = mock_provider(lambda req: _body_reply(req, wire, stream=False))
         adapter = _adapter(tmp_path)
-        response = await adapter.handle_request(_request(stream=streaming))
-        if streaming:
-            with pytest.raises(httpx.RemoteProtocolError):
-                async for _ in response.body_iterator:
-                    pass
-        else:
-            assert response.status_code == 503
+        response = await adapter.handle_request(_request(stream=False))
+        assert response.status_code == 503
         latch = json.loads(adapter.config.latch_file.read_text(encoding="utf-8"))
         assert latch["billing_source"] == "unknown"
         assert not _record_path(adapter).exists()
         assert wire.closed and clients[0].is_closed
         assert [request.method for request in calls] == ["GET", "POST"]
+
+    asyncio.run(consume())
+
+
+@pytest.mark.parametrize("failure", [httpx.RemoteProtocolError("synthetic body break"),
+                                     httpx.ReadError("synthetic connection drop")])
+def test_stream_body_break_records_without_latch_and_reports_error(tmp_path, mock_provider, failure):
+    async def consume():
+        wire = _InterruptedWire(_wire([_START]).content, None, failure=failure)
+        wire.resume.set()
+        calls, clients = mock_provider(lambda req: _body_reply(req, wire, stream=True))
+        adapter = _adapter(tmp_path)
+        response = await adapter.handle_request(_request(stream=True))
+        frames = [frame async for frame in response.body_iterator]
+        assert frames[-1].startswith(b"event: error") and b"api_error" in frames[-1]
+        assert b"dropped mid-response" in frames[-1]
+        _assert_unverified(adapter, "upstream_disconnect_unverified")
+        assert not adapter.config.latch_file.exists()
+        assert wire.closed and clients[0].is_closed
+        assert [request.method for request in calls] == ["GET", "POST"]
+
+    asyncio.run(consume())
+
+
+def test_stream_fault_that_is_not_a_disconnect_still_latches(tmp_path, mock_provider):
+    async def consume():
+        wire = _InterruptedWire(_wire([_START]).content, None, failure=httpx.StreamClosed())
+        wire.resume.set()
+        calls, clients = mock_provider(lambda req: _body_reply(req, wire, stream=True))
+        adapter = _adapter(tmp_path)
+        response = await adapter.handle_request(_request(stream=True))
+        with pytest.raises(httpx.StreamClosed):
+            async for _ in response.body_iterator:
+                pass
+        latch = json.loads(adapter.config.latch_file.read_text(encoding="utf-8"))
+        assert latch["billing_source"] == "unknown"
+        assert not _record_path(adapter).exists()
+        assert wire.closed and clients[0].is_closed
+
+    asyncio.run(consume())
+
+
+@pytest.mark.parametrize("opencode,expected", [({"billing_source": "balance"}, "balance"), (None, "unknown")])
+def test_stream_break_after_non_go_final_usage_still_latches(tmp_path, mock_provider, opencode, expected):
+    async def consume():
+        usage = {"output_tokens": 1} if opencode is None else {"output_tokens": 1, "opencode": opencode}
+        delta = {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": usage}
+        wire = _InterruptedWire(_wire([_START, delta]).content, None, failure=httpx.ReadError("synthetic"))
+        wire.resume.set()
+        calls, clients = mock_provider(lambda req: _body_reply(req, wire, stream=True))
+        adapter = _adapter(tmp_path)
+        response = await adapter.handle_request(_request(stream=True))
+        [frame async for frame in response.body_iterator]
+        latch = json.loads(adapter.config.latch_file.read_text(encoding="utf-8"))
+        assert latch["billing_source"] == expected
+        assert not _record_path(adapter).exists()
+        assert wire.closed and clients[0].is_closed
 
     asyncio.run(consume())
 

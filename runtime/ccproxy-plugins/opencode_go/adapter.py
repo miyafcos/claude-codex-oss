@@ -33,6 +33,9 @@ _UPSTREAM_SILENT_UNVERIFIED = "upstream_silent_timeout_unverified"
 _SILENT_ERROR_FRAME = (b'event: error\ndata: {"type": "error", "error": {"type": "api_error", '
                        b'"message": "OpenCode Go upstream sent nothing before the proxy read timeout"}}\n\n')
 _CLIENT_CANCEL_UNVERIFIED = "client_cancel_unverified"
+_UPSTREAM_DISCONNECT_UNVERIFIED = "upstream_disconnect_unverified"
+_DISCONNECT_ERROR_FRAME = (b'event: error\ndata: {"type": "error", "error": {"type": "api_error", '
+                           b'"message": "OpenCode Go upstream connection dropped mid-response"}}\n\n')
 _UPSTREAM_ERROR_UNVERIFIED = "upstream_error_unverified"
 
 
@@ -175,6 +178,13 @@ class _ManagedStream(StreamingResponse):
             # a client cancel. Treat it like that cancel (record, no latch) and tell the client.
             self._settle(self._final_usage, _UPSTREAM_SILENT_UNVERIFIED)
             yield _SILENT_ERROR_FRAME
+        except (httpx.ReadError, httpx.RemoteProtocolError):
+            # Only a dropped connection after the 200 response started (ReadError, RemoteProtocolError).
+            # StreamError and local/config TransportErrors are programming or setup faults: they still latch.
+            # Billing cannot be confirmed, but a network blip is not evidence of paid usage: record it
+            # like a client cancel (no latch). A final usage already seen is still verified as usual.
+            self._settle(self._final_usage, _UPSTREAM_DISCONNECT_UNVERIFIED)
+            yield _DISCONNECT_ERROR_FRAME
         except (asyncio.CancelledError, GeneratorExit):
             self._start_drain()
             raise
